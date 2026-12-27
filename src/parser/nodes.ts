@@ -27,6 +27,8 @@ export interface MarkdownBlockNode {
   lists?: Record<string, string[]>;
   /** Lines inside the block that are neither attribute nor list item. Absent when none. */
   unreadable?: Array<{ line: number; text: string }>;
+  /** Attributes given more than once, at each repeated line; the last value counts. Absent when none. */
+  duplicates?: Array<{ line: number; attribute: string }>;
   startLine: number;
   endLine: number;
 }
@@ -65,6 +67,8 @@ export interface MarkdownDocument<D, F extends string> {
 export interface DiagramMetadata {
   attributes: Record<string, string>;
   startLine: number;
+  /** Attributes given more than once, at each repeated line; the last value counts. Absent when none. */
+  duplicates?: Array<{ line: number; attribute: string }>;
 }
 
 /** What a language defines about its notations (the same for Markdown and AsciiDoc). */

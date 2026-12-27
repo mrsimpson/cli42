@@ -23,11 +23,15 @@ export type BuildNode =
       attributes: Record<string, string>;
       lists?: Record<string, string[]>;
       unreadable?: ReadonlyArray<{ line: number; text: string }>;
+      duplicates?: Duplicates;
       startLine: number;
     }
   | { kind: "ignore"; ruleCode: string; reason?: string; startLine: number }
-  | { kind: "diagram"; startLine: number }
+  | { kind: "diagram"; startLine: number; duplicates?: Duplicates }
   | { kind: "bare-mermaid"; startLine: number };
+
+/** Attributes a block gives more than once, at each repeated line. */
+type Duplicates = ReadonlyArray<{ line: number; attribute: string }>;
 
 export interface BuildDocument {
   filePath: string;
@@ -83,6 +87,22 @@ export function buildWorkspace<
     options.messages ? options.messages(issue, defaultMessage(issue)) : defaultMessage(issue);
   const keepEmpty = new Set(options.keepEmpty ?? []);
   const blockTypes = Object.keys(options.elements);
+  // All but one value of a repeated attribute are lost content.
+  const reportDuplicates = (
+    duplicates: Duplicates | undefined,
+    subject: string,
+    file: string,
+    shape: Readonly<Record<string, z.ZodType>> = {},
+  ) => {
+    for (const { line, attribute } of duplicates ?? []) {
+      const list = shape[attribute]?.safeParse(["a"]).success ?? false;
+      parseErrors.push({
+        message: message({ kind: "duplicate-attribute", subject, attribute, list }),
+        file,
+        line,
+      });
+    }
+  };
 
   for (const doc of documents) {
     let currentHeading: string | undefined = undefined;
@@ -117,6 +137,7 @@ export function buildWorkspace<
         continue;
       }
       if (node.kind === "diagram") {
+        reportDuplicates(node.duplicates, "diagram", doc.filePath);
         const result = options.diagram?.(
           node as unknown as Extract<Doc["nodes"][number], { kind: "diagram" }>,
           locAt(node.startLine),
@@ -182,6 +203,8 @@ export function buildWorkspace<
           line,
         });
       }
+
+      reportDuplicates(node.duplicates, blockType, file, shapeOf(schema as BlockSchema));
 
       const result = parseAttributes(schema, normalised, blockType);
       if (!result.ok) {

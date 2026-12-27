@@ -354,3 +354,43 @@ describe("list attributes", () => {
     ]);
   });
 });
+
+describe("attributes given more than once", () => {
+  const build = (type: string, ...lines: string[]) =>
+    buildDemoWorkspace([
+      parseDocument(
+        "03-teams.demo42.md",
+        md("## Core", "Text.", "```demo42", `:::${type}`, ...lines, ":::", "```"),
+      ),
+    ]);
+
+  test("a repeated list attribute is an error that names the list form", () => {
+    const workspace = build("team", "id: core", "title: Core", "owns: a", "owns: b");
+    expect(workspace.parseErrors).toEqual([
+      {
+        message:
+          "Attribute 'owns' is given more than once on team — write all values in one line, separated by commas: 'owns: a, b'",
+        file: "03-teams.demo42.md",
+        line: 8,
+      },
+    ]);
+    expect(workspace.elements[0]).toMatchObject({ id: "core", owns: ["b"] });
+  });
+
+  test("a repeated line after `- item` lines counts like any other", () => {
+    const workspace = build("team", "id: core", "title: Core", "owns:", "  - a", "owns: b");
+    expect(workspace.parseErrors.map((error) => error.line)).toEqual([9]);
+    expect(workspace.elements[0]).toMatchObject({ owns: ["b"] });
+  });
+
+  test.each([
+    ["single value", "team", ["id: core", "title: Core", "title: Kernel"], "'title'"],
+    ["extension", "team", ["id: core", "title: Core", "x-phase: a", "x-phase: b"], "'x-phase'"],
+    ["diagram", "diagram", ["id: d", "notation: mermaid", "id: e"], "'id'"],
+  ])("a repeated attribute is an error: %s", (_case, type, lines, attribute) => {
+    const messages = build(type, ...lines).parseErrors.map((error) => error.message);
+    expect(messages).toEqual([
+      `Attribute ${attribute} is given more than once on ${type} — write it only once`,
+    ]);
+  });
+});

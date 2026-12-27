@@ -38,20 +38,20 @@ The rules every language has — and the findings of the validation engine
 itself — have codes in their own namespace: severity letter, `G` for generic,
 two digits. They never collide with a language's own codes (`E002`, `W001`, …).
 
-| Code | Finding                                                                   |
-| ---- | ------------------------------------------------------------------------- |
-| EG01 | Duplicate element id                                                      |
-| EG02 | Block cannot be built (unknown type, missing/invalid attribute, unclosed) |
-| EG03 | Element documented outside its canonical chapter                          |
-| EG04 | Block not placed under any heading                                        |
-| WG01 | Unknown attribute on a block (`x-*` attributes are exempt)                |
-| WG02 | Block without prose introduction in its section                           |
-| WG03 | More than one block under one heading                                     |
-| WG04 | Mermaid fence without `:::diagram` metadata                               |
-| WG05 | Block outside the language fence                                          |
-| WG06 | Ignore directive that suppressed nothing                                  |
-| WG07 | Ignore directive that targets an error                                    |
-| WG08 | Element id that does not follow its kind's id scheme                      |
+| Code | Finding                                                                            |
+| ---- | ---------------------------------------------------------------------------------- |
+| EG01 | Duplicate element id                                                               |
+| EG02 | Block cannot be built (unknown type, missing/invalid/repeated attribute, unclosed) |
+| EG03 | Element documented outside its canonical chapter                                   |
+| EG04 | Block not placed under any heading                                                 |
+| WG01 | Unknown attribute on a block (`x-*` attributes are exempt)                         |
+| WG02 | Block without prose introduction in its section                                    |
+| WG03 | More than one block under one heading                                              |
+| WG04 | Mermaid fence without `:::diagram` metadata                                        |
+| WG05 | Block outside the language fence                                                   |
+| WG06 | Ignore directive that suppressed nothing                                           |
+| WG07 | Ignore directive that targets an error                                             |
+| WG08 | Element id that does not follow its kind's id scheme                               |
 
 ### Extension attributes
 
