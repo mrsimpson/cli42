@@ -58,12 +58,17 @@ export function parseLines<D, F extends string>(
   const isMermaid = (info: string | undefined) => info !== undefined && MERMAID.test(info);
   const block = (node: MarkdownBlockNode, inFence: boolean) =>
     ({ ...node, [dialect.fenceFlag]: inFence }) as MarkdownBlockNode & Record<F, boolean>;
+  const diagram = (metadata: DiagramMetadata, source: string, endLine: number): D => {
+    const node = dialect.createDiagram(metadata, source, endLine);
+    return metadata.duplicates ? { ...node, duplicates: metadata.duplicates } : node;
+  };
 
   let openBlock: {
     blockType: string;
     attributes: Record<string, string>;
     lists: Record<string, string[]>;
     unreadable: Array<{ line: number; text: string }>;
+    duplicates: Array<{ line: number; attribute: string }>;
     lastKey: string | null;
     startLine: number;
   } | null = null;
@@ -115,9 +120,7 @@ export function parseLines<D, F extends string>(
 
     if (openDiagram) {
       if (token.t === "delim") {
-        nodes.push(
-          dialect.createDiagram(openDiagram.metadata, openDiagram.source.join("\n"), lineNo),
-        );
+        nodes.push(diagram(openDiagram.metadata, openDiagram.source.join("\n"), lineNo));
         openDiagram = null;
       } else {
         openDiagram.source.push(line);
@@ -142,7 +145,7 @@ export function parseLines<D, F extends string>(
         pendingDiagram = null;
         continue;
       }
-      nodes.push(dialect.createDiagram(pendingDiagram, "", pendingDiagram.startLine));
+      nodes.push(diagram(pendingDiagram, "", pendingDiagram.startLine));
       pendingDiagram = null;
     }
 
@@ -247,10 +250,14 @@ export function parseLines<D, F extends string>(
     if (openBlock !== null) {
       // Closing fence: ::: optionally followed only by whitespace
       if (/^:::\s*$/.test(line)) {
+        const { lists, unreadable } = openBlock;
+        const duplicates =
+          openBlock.duplicates.length > 0 ? { duplicates: openBlock.duplicates } : {};
         if (openBlock.blockType === "diagram" && inFence) {
           pendingDiagram = {
             attributes: openBlock.attributes,
             startLine: openBlock.startLine,
+            ...duplicates,
           };
         } else if (openBlock.blockType === "ignore") {
           // A block-form ignore directive without content: emit an inert ignore node
@@ -262,7 +269,6 @@ export function parseLines<D, F extends string>(
             endLine: lineNo,
           });
         } else {
-          const { lists, unreadable } = openBlock;
           nodes.push(
             block(
               {
@@ -271,6 +277,7 @@ export function parseLines<D, F extends string>(
                 attributes: openBlock.attributes,
                 ...(Object.keys(lists).length > 0 ? { lists } : {}),
                 ...(unreadable.length > 0 ? { unreadable } : {}),
+                ...duplicates,
                 startLine: openBlock.startLine,
                 endLine: lineNo,
               },
@@ -285,8 +292,14 @@ export function parseLines<D, F extends string>(
       // Attribute line: key: value
       const attrMatch = /^([a-z][a-z0-9-]*):\s*(.*)$/.exec(line);
       if (attrMatch) {
-        openBlock.attributes[attrMatch[1]!] = attrMatch[2]!;
-        openBlock.lastKey = attrMatch[1]!;
+        const attribute = attrMatch[1]!;
+        // The last one counts; the builder reports that the earlier ones are lost.
+        if (Object.hasOwn(openBlock.attributes, attribute)) {
+          openBlock.duplicates.push({ line: lineNo, attribute });
+          delete openBlock.lists[attribute];
+        }
+        openBlock.attributes[attribute] = attrMatch[2]!;
+        openBlock.lastKey = attribute;
         continue;
       }
       // List item of the attribute above it (`key:` with no value): `  - item`
@@ -371,6 +384,7 @@ export function parseLines<D, F extends string>(
         attributes: {},
         lists: {},
         unreadable: [],
+        duplicates: [],
         lastKey: null,
         startLine: lineNo,
       };
@@ -409,7 +423,7 @@ export function parseLines<D, F extends string>(
 
   // A diagram block closed at the end of the file, with no source fence after it
   if (pendingDiagram) {
-    nodes.push(dialect.createDiagram(pendingDiagram, "", pendingDiagram.startLine));
+    nodes.push(diagram(pendingDiagram, "", pendingDiagram.startLine));
   }
 
   return { filePath, nodes };

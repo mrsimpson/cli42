@@ -25,7 +25,9 @@ export type BuildIssue =
   | { kind: "invalid-block"; subject: string; detail: string }
   | { kind: "unknown-attribute"; subject: string; attribute: string; known: string[] }
   | { kind: "unknown-block"; blockType: string; known: string[] }
-  | { kind: "unreadable-line"; subject: string; text: string };
+  | { kind: "unreadable-line"; subject: string; text: string }
+  /** `list`: the attribute is known to take several values. */
+  | { kind: "duplicate-attribute"; subject: string; attribute: string; list: boolean };
 
 /** Rewords a build issue; receives the default message. */
 export type MessageMapper = (issue: BuildIssue, message: string) => string;
@@ -72,6 +74,10 @@ export function defaultMessage(issue: BuildIssue): string {
       return `Invalid ${issue.subject} — ${issue.detail}`;
     case "unreadable-line":
       return `Cannot read '${issue.text}' inside :::${issue.subject} — write it as 'key: value', or as '- item' below 'key:'`;
+    case "duplicate-attribute":
+      return issue.list
+        ? `Attribute '${issue.attribute}' is given more than once on ${issue.subject} — write all values in one line, separated by commas: '${issue.attribute}: a, b'`
+        : `Attribute '${issue.attribute}' is given more than once on ${issue.subject} — write it only once`;
     case "unknown-attribute": {
       const suggestion = closest(issue.attribute, issue.known);
       return suggestion

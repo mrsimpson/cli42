@@ -378,5 +378,6 @@ describe("list attributes and unreadable lines", () => {
     ).nodes.find((n) => n.kind === "block");
     expect(node).not.toHaveProperty("lists");
     expect(node).not.toHaveProperty("unreadable");
+    expect(node).not.toHaveProperty("duplicates");
   });
 });
