@@ -1,10 +1,9 @@
 // Mermaid's syntax check in Node, as arc42 (E0xx rules, @arc42/mermaid) and
 // biz42 (SIPOC, turtle and strategy maps as flowcharts) use it. Several cases
-// are regressions first caught downstream: Mermaid 11 sanitises labels with
-// DOMPurify, which is unusable in Node until @cli42/lib prepares it.
+// are regressions first caught downstream: labels that Mermaid 11 could not
+// parse in Node.
 import { describe, expect, test } from "vite-plus/test";
 import {
-  MermaidSanitizerError,
   createMermaidParser,
   mermaidSyntaxParser,
   parseMermaid,
@@ -117,7 +116,7 @@ describe("parseMermaid", () => {
   });
 });
 
-describe("labels and groups in Node (DOMPurify prepared)", () => {
+describe("labels and groups in Node", () => {
   test.each([
     [
       "quoted labels, stadium shape, quoted subgraph title and edge label",
@@ -181,26 +180,5 @@ describe("createMermaidParser", () => {
       notation: "sipoc",
       message: "Expected a flowchart Mermaid diagram header.",
     });
-  });
-});
-
-describe("MermaidSanitizerError", () => {
-  test("says what to change and keeps the original error as its cause", () => {
-    const cause = new TypeError("purify_default.addHook is not a function");
-    const error = new MermaidSanitizerError(cause);
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe("MermaidSanitizerError");
-    expect(error.cause).toBe(cause);
-    expect(error.message).toBe(
-      "Mermaid cannot parse diagrams here: its DOMPurify is unusable (purify_default.addHook is not a function) — keep mermaid a runtime dependency of the CLI instead of bundling it, so @cli42/lib can prepare the DOMPurify that Mermaid loads",
-    );
-  });
-
-  // A syntax error quotes the diagram's source, which may name anything.
-  test.each([
-    ["a label about purifying", "flowchart LR\n  a[Purify water] -->"],
-    ["a label naming DOMPurify's API", "flowchart LR\n  a[DOMPurify.sanitize] -->"],
-  ])("a syntax error in %s stays a syntax error of the diagram", async (_, source) => {
-    await expect(flowchart(source)).resolves.toMatchObject({ ok: false });
   });
 });

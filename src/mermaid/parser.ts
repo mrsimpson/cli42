@@ -4,19 +4,10 @@ import type {
   MermaidParseResult,
   MermaidSyntaxParser,
 } from "./model.ts";
-import { prepareSanitizerForNode } from "./node-sanitizer.ts";
-import { MermaidSanitizerError, isSanitizerError } from "./sanitizer-error.ts";
 
 let mermaidPromise: ReturnType<typeof importMermaid> | undefined;
 
 async function importMermaid() {
-  // Without it, Mermaid cannot parse labels, titles or class names in Node.
-  // A failure here is an environment problem and is raised, not hidden.
-  try {
-    await prepareSanitizerForNode();
-  } catch (error) {
-    throw new MermaidSanitizerError(error);
-  }
   const { default: instance } = await import("mermaid");
   return instance;
 }
@@ -76,15 +67,13 @@ export function createMermaidParser<N extends string>(
         };
       }
 
-      // Environment errors (Mermaid cannot load or parse at all) are raised:
-      // they are not the diagram's fault.
+      // Environment errors (Mermaid cannot load) are raised: they are not the
+      // diagram's fault.
       const parser = await getMermaid();
       try {
         const parsed = await parser.parse(source, { suppressErrors: false });
         return { ok: true, notation, diagramType: parsed.diagramType };
       } catch (error) {
-        // Not the diagram's fault: raised with what to change, the original as its cause.
-        if (isSanitizerError(error)) throw new MermaidSanitizerError(error);
         return { ok: false, notation, message: normalizeError(error) };
       }
     },
