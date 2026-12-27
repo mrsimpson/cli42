@@ -23,7 +23,7 @@ Published as the npm package **`@cli42/lib`**, one subpath per concern:
 | `@cli42/lib/model`     | Node, browser | `ElementOf<S>` (element types from the schemas), `buildWorkspace` with directive build messages, `buildIndex` from the schemas' cross-references                                                                                                             |
 | `@cli42/lib/validator` | Node, browser | Rule and diagnostic types, `createValidator` (rules, syntax check, ignore directives), `GENERIC_CODES`                                                                                                                                                       |
 | `@cli42/lib/rules`     | Node, browser | The generic rules every language has (`genericRules`)                                                                                                                                                                                                        |
-| `@cli42/lib/mermaid`   | Node          | Node-compatible Mermaid syntax check (`createMermaidParser`, `mermaidSyntaxCheck`); `mermaid` is a peer dependency, loaded on demand                                                                                                                         |
+| `@cli42/lib/mermaid`   | Node          | Node-compatible Mermaid syntax check (`createMermaidParser`, `mermaidSyntaxCheck`); `mermaid` comes with the lib, loaded on demand                                                                                                                           |
 | `@cli42/lib/explain`   | Node, browser | Authoring guidance from the schemas (`blockGuidance`, `formatBlockGuidance`, `formatBlockList`, `ignoreGuidance`)                                                                                                                                            |
 | `@cli42/lib/diff`      | Node, browser | Semantic diff of two workspace snapshots (`diffWorkspaces`), its render-ready view (`buildDiffView`), block/prose consistency findings (optionally judged by what changed prose names: `proseRelevance`, from `proseRelevanceOf` in `/model`), change counts |
 | `@cli42/lib/git`       | Node          | The two snapshots a `git diff`-style spec compares (`resolveComparison`), changed and untracked files, the files and blobs of a commit, the history of a workspace's documents                                                                               |
@@ -177,6 +177,9 @@ update them when a consumer starts importing something new. A bug found
 downstream gets its regression test here, next to the code that fixes it.
 
 To try a change in a consumer before it is released, override the dependency with a link in the consumer's
-`pnpm-workspace.yaml` (`overrides: { "@cli42/lib": "link:../cli42" }`). A link
-brings the working copy's own `node_modules/mermaid`, so the web app bundles
-Mermaid twice; check bundle sizes with the Git or npm dependency.
+`pnpm-workspace.yaml` (`overrides: { "@cli42/lib": "link:../cli42" }`).
+
+Mermaid is an ordinary, pinned dependency of this library. Consumers do not
+declare it: the syntax check and `MermaidDiagram` then always run the version
+they were tested with, and a new Mermaid reaches the CLIs with a release of
+`@cli42/lib`. A CLI that bundles the library bundles Mermaid with it.
